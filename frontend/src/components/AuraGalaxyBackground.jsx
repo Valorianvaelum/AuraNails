@@ -1,26 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 
 import { AURA_GALAXY_FRAGMENT_SHADER, AURA_GALAXY_VERTEX_SHADER } from "../shaders/auraGalaxyShader.js";
+import { selectGalaxyQualityProfile } from "../utils/galaxyQuality.js";
 
 const POINTER_EASING = 0.055;
 const STRENGTH_EASING = 0.065;
 
 function getQualityProfile({ reducedMotion }) {
-  const smallScreen = window.matchMedia("(max-width: 767px)").matches;
-  const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
-  const hardwareConcurrency = window.navigator.hardwareConcurrency || 8;
-  const deviceMemory = window.navigator.deviceMemory || 8;
-  const saveData = window.navigator.connection?.saveData === true;
-  const limitedDevice = hardwareConcurrency <= 4 || deviceMemory <= 4;
-  const reducedQuality = smallScreen || coarsePointer || limitedDevice || saveData;
-
-  return {
-    dpr: reducedMotion ? 1 : Math.min(window.devicePixelRatio || 1, reducedQuality ? 1 : 1.5),
-    fps: reducedMotion ? 0 : saveData ? 24 : reducedQuality ? 30 : 60,
-    interactive: !reducedMotion && !saveData && !coarsePointer && window.matchMedia("(pointer: fine)").matches,
-    lowPower: reducedQuality,
-    quality: saveData ? 0.52 : reducedQuality ? 0.64 : 1,
-  };
+  return selectGalaxyQualityProfile({
+    coarsePointer: window.matchMedia("(pointer: coarse)").matches,
+    deviceMemory: window.navigator.deviceMemory || 8,
+    devicePixelRatio: window.devicePixelRatio || 1,
+    finePointer: window.matchMedia("(pointer: fine)").matches,
+    hardwareConcurrency: window.navigator.hardwareConcurrency || 8,
+    height: window.innerHeight,
+    reducedMotion,
+    saveData: window.navigator.connection?.saveData === true,
+    smallScreen: window.matchMedia("(max-width: 767px)").matches,
+    width: window.innerWidth,
+  });
 }
 
 function AuraGalaxyBackground() {
@@ -71,6 +69,11 @@ function AuraGalaxyBackground() {
       renderer.setSize(window.innerWidth, window.innerHeight);
       program.uniforms.uResolution.value.set(window.innerWidth, window.innerHeight);
       program.uniforms.uQuality.value = profile.quality;
+      root.dataset.galaxyDpr = profile.dpr.toFixed(2);
+      root.dataset.galaxyFps = String(profile.fps);
+      root.dataset.galaxyRenderPixels = String(
+        Math.round(window.innerWidth * window.innerHeight * profile.dpr * profile.dpr),
+      );
 
       if (profile.fps === 0) {
         program.uniforms.uPointerStrength.value = 0;
@@ -137,6 +140,11 @@ function AuraGalaxyBackground() {
     const restartRenderer = () => setRendererVersion((version) => version + 1);
 
     const initialize = async () => {
+      if (reducedMotionQuery.matches) {
+        hideWebGL();
+        return;
+      }
+
       try {
         const { Mesh, Program, Renderer, Triangle, Vec2 } = await import("ogl");
         if (disposed) return;
@@ -226,9 +234,13 @@ function AuraGalaxyBackground() {
       root.classList.remove("is-webgl-ready");
       delete root.dataset.galaxyRenderer;
       delete root.dataset.galaxyError;
+      delete root.dataset.galaxyDpr;
+      delete root.dataset.galaxyFps;
+      delete root.dataset.galaxyRenderPixels;
       if (canvas) {
         if (handleContextLost) canvas.removeEventListener("webglcontextlost", handleContextLost);
         if (handleContextRestored) canvas.removeEventListener("webglcontextrestored", handleContextRestored);
+        gl?.getExtension("WEBGL_lose_context")?.loseContext();
         if (canvas.parentNode === canvasHost) canvasHost.removeChild(canvas);
       }
       renderer = null;

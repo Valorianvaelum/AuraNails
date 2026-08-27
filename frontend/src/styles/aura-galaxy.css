@@ -67,6 +67,13 @@ body,
   opacity: 1;
 }
 
+.aura-galaxy.is-webgl-ready .aura-galaxy__stars,
+.aura-galaxy.is-webgl-ready .aura-galaxy__nebula,
+.aura-galaxy.is-webgl-ready .aura-galaxy__glow {
+  animation: none;
+  will-change: auto;
+}
+
 .aura-galaxy__canvas {
   display: block;
   width: 100%;
@@ -184,5 +191,6 @@ body,
   .aura-galaxy__glow {
     animation: none !important;
     transform: none !important;
+    will-change: auto;
   }
 }
