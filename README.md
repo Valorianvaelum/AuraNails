@@ -8,6 +8,8 @@ El núcleo funcional del MVP está cerrado y validado: autenticación, recuperac
 
 El proyecto está listo para iniciar la preparación de un piloto o despliegue controlado. Todavía no se declara desplegado en producción. Productos, Fotos, reportes avanzados, pagos parciales, señas y funciones fiscales permanecen fuera del alcance actual.
 
+La auditoría técnica final de la v1, sus gates locales y los pasos externos pendientes se registran en [Auditoría final v1](docs/auditoria-final-v1.md).
+
 ## Cómo levantar el proyecto localmente
 
 1. Crear un archivo `.env` desde `.env.example` si se quieren ajustar variables de desarrollo.

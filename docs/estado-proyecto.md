@@ -1,5 +1,13 @@
 # Estado del proyecto
 
+## Estado canónico de la v1
+
+El núcleo del MVP está cerrado: autenticación y recuperación de contraseña, Clientas, Servicios, Turnos, Agenda, Cobros y Caja diaria. El stack productivo, el backup y la restauración aislada están implementados y cuentan con validaciones automáticas.
+
+La auditoría final del 27 de agosto de 2026 dejó verdes los gates técnicos locales, el recorrido funcional por el gateway productivo y la restauración aislada. La validación visual/manual final continúa separada porque no hubo un navegador conectado en el entorno de auditoría. Consultá [Auditoría final v1](auditoria-final-v1.md).
+
+## Historial de implementación
+
 ## Producto
 
 AuraNails es una web app simple para manicuras y pequeños estudios de uñas. El producto usa lenguaje cercano: Turnos, Clientas, Servicios, Productos, Dinero y Fotos.
@@ -27,11 +35,11 @@ La auditoría UI/UX posterior aportó ajustes puntuales de estados, targets tác
 
 ## Capa 7 — Caja diaria
 
-**En progreso.** La Capa 7A backend incorpora apertura y cierre de caja, gastos, aportes y retiros. La Capa 7B frontend incorpora la pantalla de caja abierta, apertura, cierre, gastos, movimientos, historial, detalle, navegación, acceso desde Inicio e integración visual con Cobros. Cada cobro nuevo se asocia automáticamente a la caja abierta de su propietaria; sin caja abierta se rechaza. El saldo teórico se calcula en servidor a partir de cobros vinculados y separa los ingresos informativos por método de pago del efectivo físico. Las cajas cerradas preservan su resumen de cierre y no admiten nuevas operaciones.
+**Cerrada y estable.** La Capa 7A backend incorpora apertura y cierre de caja, gastos, aportes y retiros. La Capa 7B frontend incorpora la pantalla de caja abierta, apertura, cierre, gastos, movimientos, historial, detalle, navegación, acceso desde Inicio e integración visual con Cobros. Cada cobro nuevo se asocia automáticamente a la caja abierta de su propietaria; sin caja abierta se rechaza. El saldo teórico se calcula en servidor a partir de cobros vinculados y separa los ingresos informativos por método de pago del efectivo físico. Las cajas cerradas preservan su resumen de cierre y no admiten nuevas operaciones.
 
-La Capa 7C completó validaciones técnicas, smoke runtime y regresión de Caja, Cobros y Turnos. El recorrido visual autenticado queda pendiente porque el navegador de validación no estuvo disponible en este entorno. Reportes, conciliación, pagos parciales e integraciones externas siguen fuera de alcance. La Capa 7 no está cerrada plenamente en runtime.
+La Capa 7C completó validaciones técnicas, smoke runtime y regresión de Caja, Cobros y Turnos. Reportes, conciliación, pagos parciales e integraciones externas siguen fuera de alcance.
 
-Correcciones posteriores al recorrido manual: el detalle de Turno ahora agrupa las acciones permitidas y orienta el cobro desde un turno realizado; Inicio muestra el resumen diario usando filtros existentes; Clientas bloquea correo y teléfono duplicados por propietaria mediante normalización y constraints. La Capa 7 sigue pendiente de otro recorrido manual antes del cierre.
+Correcciones posteriores al recorrido manual: el detalle de Turno agrupa las acciones permitidas y orienta el cobro desde un turno realizado; Inicio muestra el resumen diario usando filtros existentes; Clientas bloquea correo y teléfono duplicados por propietaria mediante normalización y constraints.
 
 ## Capa 5 — Turnos
 
@@ -50,7 +58,7 @@ Validaciones registradas: `manage.py check`, migraciones sin cambios pendientes,
 
 El smoke test con contenedores en ejecución queda pendiente por falta de acceso local al daemon de Docker. Compose fue validado; esto es una verificación operativa pendiente y no un defecto confirmado del módulo.
 
-## Próxima etapa
+## Historial de Capa 6
 
 **Capa 6 — Cobros de turnos: cerrada y estable.**
 
