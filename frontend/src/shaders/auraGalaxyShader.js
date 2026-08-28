@@ -15,9 +15,7 @@ export const AURA_GALAXY_FRAGMENT_SHADER = /* glsl */ `
 
   uniform float uTime;
   uniform float uQuality;
-  uniform float uPointerStrength;
   uniform vec2 uResolution;
-  uniform vec2 uPointer;
 
   varying vec2 vUv;
 
@@ -82,14 +80,6 @@ export const AURA_GALAXY_FRAGMENT_SHADER = /* glsl */ `
     float aspect = uResolution.x / safeHeight;
 
     vec2 point = (vUv - 0.5) * vec2(aspect, 1.0);
-    vec2 pointer = (uPointer - 0.5) * vec2(aspect, 1.0);
-    vec2 pointerDelta = point - pointer;
-    float pointerDistance = max(length(pointerDelta), 0.001);
-    float lens = exp(-dot(pointerDelta, pointerDelta) * 8.5) * uPointerStrength;
-    vec2 tangent = vec2(-pointerDelta.y, pointerDelta.x) / pointerDistance;
-
-    point += tangent * lens * 0.018;
-    point += pointerDelta * lens * 0.021;
 
     float slowTime = uTime * 0.018;
     vec2 driftA = vec2(slowTime, -slowTime * 0.68);
@@ -122,19 +112,15 @@ export const AURA_GALAXY_FRAGMENT_SHADER = /* glsl */ `
     color += cloudColor * clouds * (0.62 + band * 0.28);
     color += paleGlow * pow(max(clouds * band, 0.0), 2.2) * 0.22;
 
-    vec2 pointerParallax = (uPointer - 0.5) * uPointerStrength;
-    float farStars = starLayer(point + pointerParallax * 0.010, 42.0, 0.982, 0.055, 0.48);
-    float middleStars = starLayer(point + pointerParallax * 0.019 + 7.31, 67.0, 0.989, 0.070, 0.72);
-    float nearStars = starLayer(point + pointerParallax * 0.032 - 11.7, 93.0, mix(0.994, 0.992, uQuality), 0.085, 0.98);
-    float brightStars = starLayer(point + pointerParallax * 0.043 + 23.4, 31.0, 0.9975, 0.105, 0.82);
+    float farStars = starLayer(point, 42.0, 0.982, 0.055, 0.48);
+    float middleStars = starLayer(point + 7.31, 67.0, 0.989, 0.070, 0.72);
+    float nearStars = starLayer(point - 11.7, 93.0, mix(0.994, 0.992, uQuality), 0.085, 0.98);
+    float brightStars = starLayer(point + 23.4, 31.0, 0.9975, 0.105, 0.82);
 
     color += vec3(0.76, 0.84, 1.0) * farStars * 0.48;
     color += vec3(1.0, 0.86, 0.97) * middleStars * 0.72;
     color += vec3(0.82, 0.91, 1.0) * nearStars * mix(0.62, 0.90, uQuality);
     color += vec3(1.0, 0.78, 0.95) * brightStars * 1.28;
-
-    float cursorHalo = exp(-dot(pointerDelta, pointerDelta) * 12.0) * uPointerStrength;
-    color += mix(vec3(0.10, 0.16, 0.35), vec3(0.33, 0.12, 0.34), broadNoise) * cursorHalo * 0.10;
 
     float vignette = 1.0 - smoothstep(0.24, 1.06, length((vUv - 0.5) * vec2(0.84, 1.0)));
     color *= mix(0.72, 1.0, vignette);

@@ -14,7 +14,8 @@ La declaración final permanece pendiente de dos verificaciones que no pueden pr
 ## Correcciones del cierre
 
 - Aura Galaxy limita el framebuffer a cinco millones de píxeles y baja a 30 FPS desde 1440p.
-- Mobile, punteros coarse, hardware limitado y `save-data` usan perfiles reducidos.
+- Mobile, hardware limitado y `save-data` usan perfiles reducidos.
+- El movimiento procedural es autónomo y no consume eventos ni coordenadas del puntero.
 - `prefers-reduced-motion` conserva el fallback CSS estático sin crear un contexto WebGL.
 - El fallback animado se detiene cuando WebGL está activo y el contexto se libera en cleanup.
 - Los límites del Galaxy tienen pruebas determinísticas para mobile, 1080p, 1440p y 4K.

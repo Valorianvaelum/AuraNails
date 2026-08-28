@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import { URL } from "node:url";
 
 import { MAX_GALAXY_RENDER_PIXELS, selectGalaxyQualityProfile } from "./galaxyQuality.js";
 
@@ -24,23 +26,20 @@ test("limita 1440p y 4K a 30 FPS y cinco millones de píxeles", () => {
   }
 });
 
-test("reduce calidad e interacción en mobile", () => {
+test("reduce calidad en mobile", () => {
   const profile = selectGalaxyQualityProfile({
     width: 390,
     height: 844,
     devicePixelRatio: 3,
     smallScreen: true,
-    coarsePointer: true,
-    finePointer: false,
   });
 
   assert.equal(profile.dpr, 1);
   assert.equal(profile.fps, 30);
-  assert.equal(profile.interactive, false);
   assert.equal(profile.lowPower, true);
 });
 
-test("desactiva animación e interacción con reduced motion", () => {
+test("desactiva animación con reduced motion", () => {
   const profile = selectGalaxyQualityProfile({
     width: 1920,
     height: 1080,
@@ -49,7 +48,6 @@ test("desactiva animación e interacción con reduced motion", () => {
   });
 
   assert.equal(profile.fps, 0);
-  assert.equal(profile.interactive, false);
 });
 
 test("respeta save-data con perfil de 24 FPS", () => {
@@ -62,5 +60,16 @@ test("respeta save-data con perfil de 24 FPS", () => {
 
   assert.equal(profile.fps, 24);
   assert.equal(profile.quality, 0.52);
-  assert.equal(profile.interactive, false);
+});
+
+test("el renderer y el shader no dependen de input del puntero", () => {
+  const component = readFileSync(
+    new URL("../components/AuraGalaxyBackground.jsx", import.meta.url),
+    "utf8",
+  );
+  const shader = readFileSync(new URL("../shaders/auraGalaxyShader.js", import.meta.url), "utf8");
+  const userInputPattern = /pointermove|mousemove|touchmove|deviceorientation|uPointer|cursorHalo/i;
+
+  assert.doesNotMatch(component, userInputPattern);
+  assert.doesNotMatch(shader, userInputPattern);
 });

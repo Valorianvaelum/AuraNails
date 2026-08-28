@@ -3,15 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { AURA_GALAXY_FRAGMENT_SHADER, AURA_GALAXY_VERTEX_SHADER } from "../shaders/auraGalaxyShader.js";
 import { selectGalaxyQualityProfile } from "../utils/galaxyQuality.js";
 
-const POINTER_EASING = 0.055;
-const STRENGTH_EASING = 0.065;
-
 function getQualityProfile({ reducedMotion }) {
   return selectGalaxyQualityProfile({
-    coarsePointer: window.matchMedia("(pointer: coarse)").matches,
     deviceMemory: window.navigator.deviceMemory || 8,
     devicePixelRatio: window.devicePixelRatio || 1,
-    finePointer: window.matchMedia("(pointer: fine)").matches,
     hardwareConcurrency: window.navigator.hardwareConcurrency || 8,
     height: window.innerHeight,
     reducedMotion,
@@ -32,10 +27,6 @@ function AuraGalaxyBackground() {
     if (!root || !canvasHost) return undefined;
 
     const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const pointerTarget = { x: 0.5, y: 0.5 };
-    const pointerCurrent = { x: 0.5, y: 0.5 };
-    let pointerStrengthTarget = 0;
-    let pointerStrengthCurrent = 0;
     let disposed = false;
     let animationFrame = 0;
     let resizeFrame = 0;
@@ -74,11 +65,6 @@ function AuraGalaxyBackground() {
       root.dataset.galaxyRenderPixels = String(
         Math.round(window.innerWidth * window.innerHeight * profile.dpr * profile.dpr),
       );
-
-      if (profile.fps === 0) {
-        program.uniforms.uPointerStrength.value = 0;
-        renderer.render({ scene: mesh });
-      }
     };
 
     const scheduleResize = () => {
@@ -100,13 +86,7 @@ function AuraGalaxyBackground() {
         const deltaSeconds = Math.min((now - lastFrameTime) / 1000, 0.05);
         lastFrameTime = now;
 
-        pointerCurrent.x += (pointerTarget.x - pointerCurrent.x) * POINTER_EASING;
-        pointerCurrent.y += (pointerTarget.y - pointerCurrent.y) * POINTER_EASING;
-        pointerStrengthCurrent += (pointerStrengthTarget - pointerStrengthCurrent) * STRENGTH_EASING;
-
         program.uniforms.uTime.value += deltaSeconds;
-        program.uniforms.uPointer.value.set(pointerCurrent.x, pointerCurrent.y);
-        program.uniforms.uPointerStrength.value = pointerStrengthCurrent;
         renderer.render({ scene: mesh });
       }
 
@@ -117,19 +97,6 @@ function AuraGalaxyBackground() {
       if (animationFrame || profile.fps === 0 || document.hidden) return;
       lastFrameTime = window.performance.now();
       animationFrame = window.requestAnimationFrame(renderFrame);
-    };
-
-    const handlePointerMove = (event) => {
-      if (!profile.interactive) return;
-      pointerTarget.x = event.clientX / Math.max(window.innerWidth, 1);
-      pointerTarget.y = 1 - event.clientY / Math.max(window.innerHeight, 1);
-      pointerStrengthTarget = 1;
-    };
-
-    const resetPointer = () => {
-      pointerTarget.x = 0.5;
-      pointerTarget.y = 0.5;
-      pointerStrengthTarget = 0;
     };
 
     const handleVisibilityChange = () => {
@@ -172,8 +139,6 @@ function AuraGalaxyBackground() {
           fragment: AURA_GALAXY_FRAGMENT_SHADER,
           transparent: false,
           uniforms: {
-            uPointer: { value: new Vec2(0.5, 0.5) },
-            uPointerStrength: { value: 0 },
             uQuality: { value: profile.quality },
             uResolution: { value: new Vec2(window.innerWidth, window.innerHeight) },
             uTime: { value: 0 },
@@ -212,10 +177,7 @@ function AuraGalaxyBackground() {
       }
     };
 
-    window.addEventListener("pointermove", handlePointerMove, { passive: true });
-    window.addEventListener("blur", resetPointer);
     window.addEventListener("resize", scheduleResize, { passive: true });
-    document.addEventListener("mouseleave", resetPointer);
     document.addEventListener("visibilitychange", handleVisibilityChange);
     reducedMotionQuery.addEventListener("change", restartRenderer);
 
@@ -224,11 +186,8 @@ function AuraGalaxyBackground() {
     return () => {
       disposed = true;
       stopAnimation();
-      window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("blur", resetPointer);
       window.removeEventListener("resize", scheduleResize);
       if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
-      document.removeEventListener("mouseleave", resetPointer);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       reducedMotionQuery.removeEventListener("change", restartRenderer);
       root.classList.remove("is-webgl-ready");
