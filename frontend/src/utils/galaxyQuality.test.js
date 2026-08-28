@@ -63,13 +63,32 @@ test("respeta save-data con perfil de 24 FPS", () => {
 });
 
 test("el renderer y el shader no dependen de input del puntero", () => {
-  const component = readFileSync(
-    new URL("../components/AuraGalaxyBackground.jsx", import.meta.url),
-    "utf8",
-  );
-  const shader = readFileSync(new URL("../shaders/auraGalaxyShader.js", import.meta.url), "utf8");
-  const userInputPattern = /pointermove|mousemove|touchmove|deviceorientation|uPointer|cursorHalo/i;
+  const ambientSources = [
+    "../App.jsx",
+    "../pages/LoginPage.jsx",
+    "../components/AuraGalaxyBackground.jsx",
+    "../shaders/auraGalaxyShader.js",
+    "../styles/aura-galaxy.css",
+    "../styles/aura-auth.css",
+    "../styles/aura-foundation.css",
+  ].map((path) => readFileSync(new URL(path, import.meta.url), "utf8"));
+  const userInputPattern = /pointermove|mousemove|touchmove|deviceorientation|client[XY]|page[XY]|movement[XY]|offset[XY]|u(?:Mouse|Pointer)|cursorHalo|--(?:mouse|pointer|cursor)-[xy]/i;
 
-  assert.doesNotMatch(component, userInputPattern);
-  assert.doesNotMatch(shader, userInputPattern);
+  for (const source of ambientSources) assert.doesNotMatch(source, userInputPattern);
+});
+
+test("las estrellas evitan rayos direccionales y blancos puros", () => {
+  const shader = readFileSync(new URL("../shaders/auraGalaxyShader.js", import.meta.url), "utf8");
+  const fallback = readFileSync(new URL("../styles/aura-galaxy.css", import.meta.url), "utf8");
+
+  assert.doesNotMatch(shader, /horizontalRay|verticalRay/);
+  assert.match(shader, /core \* 0\.78 \+ halo \* 0\.12/);
+  assert.match(shader, /twinkle = 0\.82 \+ 0\.18/);
+  assert.doesNotMatch(fallback, /rgba\(255, 255, 255/);
+});
+
+test("el fallback no conserva canales de desplazamiento ambiental", () => {
+  const fallback = readFileSync(new URL("../styles/aura-galaxy.css", import.meta.url), "utf8");
+
+  assert.doesNotMatch(fallback, /--aura-(?:stars|violet|rose|blue|glow)-[xy]/i);
 });
