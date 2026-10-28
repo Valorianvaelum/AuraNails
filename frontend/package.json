@@ -7,7 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node --test src/utils/galaxyQuality.test.js",
+    "test": "node --test src/utils/galaxyQuality.test.js src/components/ErrorBoundary.test.js",
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
