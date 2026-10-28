@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from aplicaciones.caja.models import Caja
 from .models import Cobro
 from .services import crear_cobro
 
@@ -88,7 +89,11 @@ class CobroSerializer(serializers.ModelSerializer):
         ]
 
     def get_puede_anularse(self, cobro):
-        return cobro.estado == Cobro.Estado.REGISTRADO
+        if cobro.estado != Cobro.Estado.REGISTRADO:
+            return False
+        if cobro.caja_id and cobro.caja and cobro.caja.estado == Caja.Estado.CERRADA:
+            return False
+        return True
 
 
 class AnularCobroSerializer(serializers.Serializer):

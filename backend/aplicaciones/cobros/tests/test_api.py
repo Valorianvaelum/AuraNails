@@ -241,3 +241,62 @@ class CobrosApiTests(TestCase):
         self.assertEqual(self.client.patch(f"/api/cobros/{cobro['id']}/", {"importe": "1.00"}, format="json").status_code, 405)
         self.assertEqual(self.client.put(f"/api/cobros/{cobro['id']}/", {}, format="json").status_code, 405)
         self.assertEqual(self.client.delete(f"/api/cobros/{cobro['id']}/").status_code, 405)
+
+    def test_anulacion_rechazada_en_caja_cerrada_y_protege_integridad(self):
+        turno = self.crear_turno()
+        cobro_data = self.crear_cobro(turno).data
+        cobro = Cobro.objects.get(pk=cobro_data["id"])
+        caja = cobro.caja
+        self.assertIsNotNone(caja)
+
+        # Cerrar la caja asociada
+        cierre = self.client.post(
+            f"/api/cajas/{caja.id}/cerrar/",
+            {"saldo_contado": "150.00"},
+            format="json",
+        )
+        self.assertEqual(cierre.status_code, 200)
+        caja.refresh_from_db()
+        self.assertEqual(caja.estado, Caja.Estado.CERRADA)
+        resumen_original = dict(caja.resumen_cierre)
+
+        # 1. El detalle refleja que no puede anularse
+        detalle = self.client.get(f"/api/cobros/{cobro.id}/")
+        self.assertEqual(detalle.status_code, 200)
+        self.assertFalse(detalle.data["puede_anularse"])
+
+        # 2. El intento de anulación es rechazado
+        intento = self.client.post(
+            f"/api/cobros/{cobro.id}/anular/",
+            {"motivo": "Intento de anulación en caja cerrada"},
+            format="json",
+        )
+        self.assertEqual(intento.status_code, 400)
+        self.assertEqual(
+            intento.data["detail"],
+            "No podés anular un cobro perteneciente a una caja cerrada.",
+        )
+
+        # 3. El estado del cobro permanece intacto en base de datos
+        cobro.refresh_from_db()
+        self.assertEqual(cobro.estado, Cobro.Estado.REGISTRADO)
+        self.assertIsNone(cobro.anulado_en)
+        self.assertEqual(cobro.motivo_anulacion, "")
+
+        # 4. El resumen de la caja cerrada permanece intacto
+        caja.refresh_from_db()
+        self.assertEqual(caja.resumen_cierre, resumen_original)
+
+        # 5. El turno NO queda disponible para nuevo cobro (recobro bloqueado)
+        nuevo_intento = self.client.post("/api/cobros/", self.payload(turno), format="json")
+        self.assertEqual(nuevo_intento.status_code, 400)
+        self.assertIn("turno_id", nuevo_intento.data)
+
+        # 6. Otra usuaria no puede anular el cobro de la caja cerrada (responde 404)
+        self.client.force_authenticate(self.otra_propietaria)
+        ajena = self.client.post(
+            f"/api/cobros/{cobro.id}/anular/",
+            {"motivo": "Intento ajeno"},
+            format="json",
+        )
+        self.assertEqual(ajena.status_code, 404)

@@ -52,7 +52,7 @@ def anular_cobro(*, propietaria, cobro_id, motivo):
     with transaction.atomic():
         cobro = (
             Cobro.objects.select_for_update()
-            .select_related("turno", "turno__clienta")
+            .select_related("turno", "turno__clienta", "caja")
             .filter(pk=cobro_id, propietaria=propietaria)
             .first()
         )
@@ -60,6 +60,15 @@ def anular_cobro(*, propietaria, cobro_id, motivo):
             raise NotFound("No encontramos este cobro.")
         if cobro.estado != Cobro.Estado.REGISTRADO:
             raise ValidationError({"detail": "Este cobro ya fue anulado."})
+
+        if cobro.caja_id:
+            caja = (
+                Caja.objects.select_for_update()
+                .filter(pk=cobro.caja_id, propietaria=propietaria)
+                .first()
+            )
+            if caja and caja.estado == Caja.Estado.CERRADA:
+                raise ValidationError({"detail": "No podés anular un cobro perteneciente a una caja cerrada."})
 
         cobro.estado = Cobro.Estado.ANULADO
         cobro.motivo_anulacion = motivo.strip()
