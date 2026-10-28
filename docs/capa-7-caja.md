@@ -49,6 +49,7 @@ Los cuatro métodos son: `efectivo`, `transferencia`, `tarjeta` y `otro`.
 - Todos aparecen discriminados en el resumen.
 - Solo `efectivo` afecta el saldo físico teórico.
 - Los cobros `anulado` no se incluyen.
+- Los cobros asociados a una caja cerrada quedan congelados y no admiten anulación retroactiva ordinaria, preservando la inmutabilidad del resumen y balance histórico.
 
 ### Gastos y movimientos manuales
 

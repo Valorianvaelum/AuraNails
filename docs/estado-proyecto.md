@@ -4,7 +4,7 @@
 
 El núcleo del MVP está cerrado: autenticación y recuperación de contraseña, Clientas, Servicios, Turnos, Agenda, Cobros y Caja diaria. El stack productivo, el backup y la restauración aislada están implementados y cuentan con validaciones automáticas.
 
-La auditoría final del 27 de agosto de 2026 dejó verdes los gates técnicos locales, el recorrido funcional por el gateway productivo y la restauración aislada. La validación visual/manual final continúa separada porque no hubo un navegador conectado en el entorno de auditoría. Consultá [Auditoría final v1](auditoria-final-v1.md).
+La consolidación del Bloque A (octubre de 2026) resolvió la totalidad de vulnerabilidades de dependencias en backend y frontend (0 alertas en pip-audit y npm audit), incorporó el componente ErrorBoundary de React para resiliencia visual, blindó la anulación de cobros en cajas cerradas y alcanzó 99 tests de backend y 16 tests de frontend en verde. La validación visual/manual final en navegador conectado continúa separada como gate pendiente antes del despliegue en producción. Consultá [Auditoría final v1](auditoria-final-v1.md).
 
 ## Historial de implementación
 

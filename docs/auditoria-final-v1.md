@@ -2,7 +2,7 @@
 
 ## Estado
 
-Auditoría técnica local ejecutada el 27 de agosto de 2026 sobre `c92fd3f`, desde la rama `chore/final-deploy-readiness-v1`.
+Auditoría técnica local y consolidación del Bloque A ejecutadas en octubre de 2026 desde la rama `chore/final-deploy-readiness-v1`.
 
 El repositorio tiene verdes los gates técnicos, el stack productivo local, el recorrido funcional por API y la restauración aislada. No se realizó deploy ni se utilizaron secretos o datos reales.
 
@@ -31,12 +31,14 @@ La declaración final permanece pendiente de dos verificaciones que no pueden pr
 - `python manage.py check --deploy --fail-level WARNING`: correcto con configuración simulada segura.
 - `python manage.py makemigrations --check --dry-run`: sin cambios.
 - `python manage.py test`: suite completa correcta, también dentro de la imagen productiva.
-- `pip-audit`: sin vulnerabilidades conocidas.
+- `pip-audit`: 0 vulnerabilidades conocidas (djangorestframework 3.18.3, PyJWT 2.15.1).
 - `npm ci`: correcto.
-- `npm test`: 5 pruebas del perfil Galaxy correctas.
-- `npm run lint`: correcto.
-- `npm run build`: correcto.
-- `npm audit`: 0 vulnerabilidades.
+- `npm test`: 16 pruebas unitarias automáticas (8 de calidad Galaxy y 8 de ErrorBoundary) correctas.
+- `npm run lint`: 0 errores, 0 warnings.
+- `npm run build`: correcto en Vite para producción.
+- `npm audit`: 0 vulnerabilidades (axios 1.21.0, vite 6.4.5 y dependencias transitivas saneadas).
+- `React ErrorBoundary`: integrado a nivel de aplicación y rutas con pantalla de contingencia accesible.
+- `Regla financiera de cobros`: anulación bloqueada de cobros en cajas cerradas con 99/99 tests de backend.
 - Compose productivo y de restore: configuración válida.
 - Build productivo sin caché: frontend, backend y verifier correctos.
 - `/healthz` y `/api/health/`: HTTP 200.
