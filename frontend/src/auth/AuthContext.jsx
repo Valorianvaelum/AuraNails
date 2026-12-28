@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { getCurrentUser, loginRequest } from "../api/auth.js";
-import { setSessionExpiredHandler } from "../api/client.js";
-import { clearSession, hasSession, saveSession } from "../api/session.js";
+import { revokeSession, setSessionExpiredHandler } from "../api/client.js";
+import { clearSession, getRefreshToken, getSessionEpoch, hasSession, saveSession } from "../api/session.js";
 import { useNotifications } from "../components/Notifications.jsx";
 
 const AuthContext = createContext(null);
@@ -14,8 +14,14 @@ export function AuthProvider({ children }) {
   const sessionExpiredNotified = useRef(false);
 
   const logout = useCallback(({ expired = false } = {}) => {
+    const refresh = getRefreshToken();
     clearSession();
     setUser(null);
+    if (!expired && refresh) {
+      revokeSession(refresh).catch(() => {
+        notify("Sesión local cerrada. No se pudo confirmar el cierre en el servidor.", "warning");
+      });
+    }
     if (expired && !sessionExpiredNotified.current) {
       sessionExpiredNotified.current = true;
       notify("Tu sesión venció. Iniciá sesión nuevamente.", "warning");
@@ -24,7 +30,9 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (email, password) => {
     const data = await loginRequest(email, password);
+    const previous = getRefreshToken();
     saveSession(data);
+    if (previous) revokeSession(previous).catch(() => {});
     sessionExpiredNotified.current = false;
     setUser(data.user);
     notify("Sesión iniciada.", "info");
@@ -42,12 +50,15 @@ export function AuthProvider({ children }) {
         return;
       }
 
+      const epoch = getSessionEpoch();
       try {
         const currentUser = await getCurrentUser();
-        if (isMounted) setUser(currentUser);
+        if (isMounted && epoch === getSessionEpoch()) setUser(currentUser);
       } catch {
-        clearSession();
-        if (isMounted) setUser(null);
+        if (epoch === getSessionEpoch()) {
+          clearSession();
+          if (isMounted) setUser(null);
+        }
       } finally {
         if (isMounted) setIsLoading(false);
       }
