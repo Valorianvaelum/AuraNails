@@ -38,7 +38,7 @@ Los dumps pueden contener información personal y financiera. La carpeta `backup
 
 ## Autenticación
 
-No existe registro público. Las cuentas se crean desde el administrador de Django o con:
+No existe registro público. Solo superusuarios activos del operador pueden acceder al administrador; los datos operativos son de solo consulta. Las cuentas ordinarias se crean desde el administrador de Django (sin staff ni superusuario); el comando siguiente se reserva para el administrador del operador:
 
 ```bash
 docker-compose exec backend python manage.py createsuperuser
@@ -47,7 +47,8 @@ docker-compose exec backend python manage.py createsuperuser
 Rutas disponibles:
 
 - `POST /api/auth/login/`
-- `POST /api/auth/refresh/`
+- `POST /api/auth/refresh/` (rotación de un solo uso)
+- `POST /api/auth/logout/` (revocación de sesión en servidor)
 - `GET /api/auth/me/`
 - `POST /api/auth/password-reset/request/`
 - `POST /api/auth/password-reset/confirm/`
@@ -93,3 +94,5 @@ No existe eliminación física de Clientas, Servicios, Turnos, Cobros ni registr
 El MVP cuenta con validaciones automáticas de backend y frontend mediante GitHub Actions, comprobaciones de migraciones y configuración de producción, pruebas de integridad operativa y recorridos manuales autenticados.
 
 La recuperación de contraseña fue validada con envío SMTP real, cambio de contraseña, inicio de sesión posterior y rechazo de reutilización del token. Las credenciales reales permanecen fuera de Git.
+
+Seguridad de sesiones, administración y límites de autenticación: [AURA-R3](docs/seguridad-saas.md).
