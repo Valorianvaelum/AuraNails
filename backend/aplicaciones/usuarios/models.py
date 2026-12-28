@@ -1,3 +1,5 @@
+import uuid
+
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 
@@ -52,3 +54,17 @@ class Usuario(AbstractUser):
     def __str__(self):
         nombre_completo = f"{self.nombre} {self.apellido}".strip()
         return nombre_completo or self.email
+
+
+class SesionAuth(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name="sesiones_auth")
+    refresh_jti = models.CharField(max_length=32)
+    expires_at = models.DateTimeField(db_index=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+
+class AuthRateWindow(models.Model):
+    key = models.CharField(max_length=64, primary_key=True)
+    count = models.PositiveIntegerField(default=0)
+    expires_at = models.DateTimeField(db_index=True)
