@@ -47,7 +47,7 @@ if not DEBUG and not ALLOWED_HOSTS:
     )
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
+    "config.admin.AuraAdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -164,9 +164,13 @@ CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "aplicaciones.usuarios.security.SessionJWTAuthentication",
     ],
+    "NUM_PROXIES": env_int("DJANGO_NUM_PROXIES", 0 if DEBUG else 1),
     "DEFAULT_THROTTLE_RATES": {
+        "login": os.getenv("DJANGO_LOGIN_RATE", "10/min"),
+        "admin_login": os.getenv("DJANGO_ADMIN_LOGIN_RATE", "10/min"),
+        "refresh": os.getenv("DJANGO_REFRESH_RATE", "60/min"),
         "password_reset_request": os.getenv(
             "DJANGO_PASSWORD_RESET_REQUEST_RATE", "5/hour"
         ),
