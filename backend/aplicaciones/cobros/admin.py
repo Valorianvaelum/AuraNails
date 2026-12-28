@@ -1,10 +1,11 @@
 from django.contrib import admin
+from config.admin_site import SoloConsulta
 
 from .models import Cobro
 
 
 @admin.register(Cobro)
-class CobroAdmin(admin.ModelAdmin):
+class CobroAdmin(SoloConsulta, admin.ModelAdmin):
     list_display = ("id", "clienta_nombre_historica", "propietaria", "importe", "metodo_pago", "estado", "creado_en")
     list_filter = ("estado", "metodo_pago", "creado_en")
     search_fields = ("clienta_nombre_historica", "turno__clienta__nombre", "turno__clienta__apellido")
@@ -23,8 +24,3 @@ class CobroAdmin(admin.ModelAdmin):
         "anulado_por",
     )
 
-    def has_add_permission(self, request):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False
