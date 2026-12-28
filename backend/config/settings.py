@@ -116,6 +116,19 @@ if {"test", "makemigrations"}.intersection(sys.argv):
         "NAME": ":memory:",
     }
 
+# Opt-in exclusivo de pruebas: nunca reutilizar credenciales ni host productivos.
+if "test" in sys.argv and env_bool("AURANAILS_TEST_POSTGRESQL"):
+    DATABASES["default"] = {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": "auranails_ci",
+        "USER": "auranails_ci",
+        "PASSWORD": os.environ["AURANAILS_TEST_PG_PASSWORD"],
+        "HOST": "127.0.0.1",
+        "PORT": "5432",
+        "TEST": {"NAME": "test_auranails_ci"},
+        "CONN_MAX_AGE": 0,
+    }
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
