@@ -1,15 +1,16 @@
 from django.contrib import admin
+from config.admin_site import SoloConsulta
 
 from .models import Turno, TurnoServicio
 
 
-class TurnoServicioInline(admin.TabularInline):
+class TurnoServicioInline(SoloConsulta, admin.TabularInline):
     model = TurnoServicio
     extra = 0
 
 
 @admin.register(Turno)
-class TurnoAdmin(admin.ModelAdmin):
+class TurnoAdmin(SoloConsulta, admin.ModelAdmin):
     list_display = (
         "clienta",
         "propietaria",

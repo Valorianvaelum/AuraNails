@@ -6,12 +6,15 @@ from django.contrib.auth import password_validation
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import send_mail
+from django.db import transaction
+from django.utils import timezone
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from .models import Usuario
+from .models import SesionAuth, Usuario
+from .security import new_session, rotate_refresh
 
 
 logger = logging.getLogger(__name__)
@@ -39,10 +42,25 @@ class LoginSerializer(TokenObtainPairSerializer):
         "no_active_account": "No se pudo iniciar sesión con los datos proporcionados.",
     }
 
+    @classmethod
+    def get_token(cls, user):
+        return new_session(user, super().get_token(user))
+
     def validate(self, attrs):
         data = super().validate(attrs)
         data["user"] = UsuarioSerializer(self.user).data
         return data
+
+
+class SessionRefreshSerializer(serializers.Serializer):
+    refresh = serializers.CharField(write_only=True)
+
+    def validate(self, attrs):
+        return rotate_refresh(attrs["refresh"])
+
+
+class LogoutSerializer(serializers.Serializer):
+    refresh = serializers.CharField(write_only=True)
 
 
 class PasswordResetRequestSerializer(serializers.Serializer):
@@ -118,8 +136,12 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
         attrs["user"] = user
         return attrs
 
+    @transaction.atomic
     def save(self, **kwargs):
-        user = self.validated_data["user"]
+        user = Usuario.objects.select_for_update(no_key=True).get(pk=self.validated_data["user"].pk)
+        if not user.is_active or not default_token_generator.check_token(user, self.validated_data["token"]):
+            raise serializers.ValidationError({"token": INVALID_RESET_LINK_MESSAGE})
         user.set_password(self.validated_data["new_password"])
         user.save(update_fields=["password"])
+        SesionAuth.objects.filter(usuario=user, revoked_at__isnull=True).update(revoked_at=timezone.now())
         return user
