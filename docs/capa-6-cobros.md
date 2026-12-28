@@ -84,6 +84,8 @@ anulado
 
 `registrado` será el cobro activo y se incluirá en totales. `anulado` se conservará históricamente, no se incluirá en totales y deberá registrar motivo, fecha de anulación y la propietaria o usuario responsable según la arquitectura existente. No existirá `DELETE`.
 
+**Regla de integridad financiera sobre cajas cerradas:** Un cobro perteneciente a una caja que ya fue cerrada no admite anulación retroactiva ordinaria (`puede_anularse=False`). Esto previene discrepancias con el balance y resumen congelados del cierre de caja.
+
 ### 7. Listado global
 
 La pantalla funcionará sin fecha obligatoria. Sin filtros mostrará todos los cobros de la propietaria, ordenados por los más recientes primero. Admitirá búsqueda por nombre de clienta y filtros opcionales por fecha, método de pago y estado, combinados por intersección, con una acción clara para limpiarlos.

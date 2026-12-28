@@ -92,6 +92,14 @@ docker compose `
 
 No agregar `-v` salvo que se quiera destruir deliberadamente la base del smoke test.
 
+## Consideraciones de puertos en desarrollo y prueba local
+
+Si en la máquina de prueba existen otros contenedores en ejecución (por ejemplo puertos 8080 o 5433 ocupados por otros proyectos), configurar una variable alternativa en `.env.production` antes de iniciar:
+
+```text
+AURANAILS_HTTP_PORT=8085
+```
+
 ## Uso en un servidor real
 
 Para un piloto real:

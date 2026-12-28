@@ -1,6 +1,8 @@
 from django.contrib.auth import get_user_model
+from django.db import OperationalError
 from django.test import TestCase
 from rest_framework.test import APIClient
+from unittest.mock import patch
 
 
 Usuario = get_user_model()
@@ -67,3 +69,10 @@ class AutenticacionApiTests(TestCase):
         response = self.client.get("/api/health/")
 
         self.assertEqual(response.status_code, 200)
+
+    @patch("config.urls.connection.cursor", side_effect=OperationalError("database unavailable"))
+    def test_salud_devuelve_503_sin_exponer_detalles_si_falla_la_base(self, _cursor):
+        response = self.client.get("/api/health/")
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json(), {"status": "error", "project": "AuraNails"})

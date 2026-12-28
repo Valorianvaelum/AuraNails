@@ -51,8 +51,9 @@ def crear_cobro(*, propietaria, turno_id, metodo_pago, detalle_metodo=""):
 def anular_cobro(*, propietaria, cobro_id, motivo):
     with transaction.atomic():
         cobro = (
+            # Bloquear solo Cobro: caja es nullable y no admite FOR UPDATE
+            # sobre el lado externo de un JOIN en PostgreSQL.
             Cobro.objects.select_for_update()
-            .select_related("turno", "turno__clienta")
             .filter(pk=cobro_id, propietaria=propietaria)
             .first()
         )
@@ -60,6 +61,17 @@ def anular_cobro(*, propietaria, cobro_id, motivo):
             raise NotFound("No encontramos este cobro.")
         if cobro.estado != Cobro.Estado.REGISTRADO:
             raise ValidationError({"detail": "Este cobro ya fue anulado."})
+
+        if cobro.caja_id:
+            caja = (
+                Caja.objects.select_for_update()
+                .filter(pk=cobro.caja_id, propietaria=propietaria)
+                .first()
+            )
+            if caja is None:
+                raise NotFound("No encontramos esta caja.")
+            if caja.estado == Caja.Estado.CERRADA:
+                raise ValidationError({"detail": "No podés anular un cobro perteneciente a una caja cerrada."})
 
         cobro.estado = Cobro.Estado.ANULADO
         cobro.motivo_anulacion = motivo.strip()

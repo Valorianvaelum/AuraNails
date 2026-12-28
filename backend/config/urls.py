@@ -1,9 +1,17 @@
 from django.contrib import admin
+from django.db import DatabaseError, connection
 from django.http import JsonResponse
 from django.urls import include, path
 
 
 def health_check(_request):
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+    except DatabaseError:
+        return JsonResponse({"status": "error", "project": "AuraNails"}, status=503)
+
     return JsonResponse({"status": "ok", "project": "AuraNails"})
 
 

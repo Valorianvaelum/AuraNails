@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from "./auth/AuthContext.jsx";
 import ProtectedRoute from "./auth/ProtectedRoute.jsx";
 import AuraGalaxyBackground from "./components/AuraGalaxyBackground.jsx";
 import AuraLoadingScreen from "./components/AuraLoadingScreen.jsx";
+import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import { NotificationsProvider } from "./components/Notifications.jsx";
 import { RoutePages } from "./routes/routeModules.js";
 
@@ -113,7 +114,9 @@ function AuraRouteScope({ children }) {
       <p className="aura-route-announcer" aria-live="polite" aria-atomic="true">
         {routeLabel}
       </p>
-      {children}
+      <ErrorBoundary resetKey={pathname}>
+        {children}
+      </ErrorBoundary>
     </div>
   );
 }
@@ -162,13 +165,15 @@ function App() {
       <AuraGalaxyBackground />
       <div className="aura-app-layer">
         <a className="aura-skip-link" href="#aura-main-content">Saltar al contenido principal</a>
-        <NotificationsProvider>
-          <AuthProvider>
-            <AuraRouteScope>
-              <AppRoutes />
-            </AuraRouteScope>
-          </AuthProvider>
-        </NotificationsProvider>
+        <ErrorBoundary>
+          <NotificationsProvider>
+            <AuthProvider>
+              <AuraRouteScope>
+                <AppRoutes />
+              </AuraRouteScope>
+            </AuthProvider>
+          </NotificationsProvider>
+        </ErrorBoundary>
       </div>
     </>
   );

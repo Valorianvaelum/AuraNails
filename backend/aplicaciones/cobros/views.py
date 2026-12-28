@@ -17,7 +17,7 @@ class CobroViewSet(ModelViewSet):
     def get_queryset(self):
         queryset = (
             Cobro.objects.filter(propietaria=self.request.user)
-            .select_related("turno", "turno__clienta")
+            .select_related("turno", "turno__clienta", "caja")
             .prefetch_related("turno__turno_servicios")
         )
         if self.action != "list":

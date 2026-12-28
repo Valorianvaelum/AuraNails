@@ -8,6 +8,8 @@ El núcleo funcional del MVP está cerrado y validado: autenticación, recuperac
 
 El proyecto está listo para iniciar la preparación de un piloto o despliegue controlado. Todavía no se declara desplegado en producción. Productos, Fotos, reportes avanzados, pagos parciales, señas y funciones fiscales permanecen fuera del alcance actual.
 
+La auditoría técnica final de la v1, sus gates locales y los pasos externos pendientes se registran en [Auditoría final v1](docs/auditoria-final-v1.md).
+
 ## Cómo levantar el proyecto localmente
 
 1. Crear un archivo `.env` desde `.env.example` si se quieren ajustar variables de desarrollo.
@@ -80,7 +82,7 @@ cd backend
 - Clientas: gestión privada por usuaria, con correo y teléfono normalizados sin duplicados por propietaria.
 - Servicios: duración, precio, estado y posición en la lista.
 - Turnos: Capa 5 cerrada y estable. Incluye listado global, filtros opcionales, alta, detalle, edición, reprogramación y acciones de estado controladas. Consultá [Capa 5](docs/capa-5-turnos.md).
-- Cobros: Capa 6 cerrada y estable. Incluye registro desde turnos realizados, historial, anulación con motivo, listado global e integración con Turnos. Consultá [Capa 6](docs/capa-6-cobros.md).
+- Cobros: Capa 6 cerrada y estable. Incluye registro desde turnos realizados, historial, anulación con motivo protegida ante cajas cerradas, listado global e integración con Turnos. Consultá [Capa 6](docs/capa-6-cobros.md).
 - Caja diaria: Capa 7 cerrada y estable. Incluye apertura, cierre, gastos, aportes, retiros, anulaciones, historial, resumen por método de pago e integración transaccional con Cobros. Consultá [Capa 7](docs/capa-7-caja.md).
 - Agenda: Capa 8 cerrada y estable. Incluye API privada, vista diaria y semanal, navegación, filtros, creación desde fecha seleccionada, estados, cobro visible y validación final. Consultá [Capa 8](docs/capa-8-agenda.md).
 

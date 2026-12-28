@@ -197,6 +197,7 @@ class CajaDetailSerializer(CajaSerializer):
                 "metodo_pago_display": cobro.get_metodo_pago_display(),
                 "estado": cobro.estado,
                 "estado_display": cobro.get_estado_display(),
+                "puede_anularse": cobro.estado == Cobro.Estado.REGISTRADO and caja.estado == Caja.Estado.ABIERTA,
                 "creado_en": cobro.creado_en,
                 "anulado_en": cobro.anulado_en,
                 "motivo_anulacion": cobro.motivo_anulacion,
