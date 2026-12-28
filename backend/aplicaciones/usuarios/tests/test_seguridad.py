@@ -4,6 +4,10 @@ from time import monotonic, sleep
 from unittest import skipUnless
 
 from django.conf import settings
+from django.contrib import admin
+from django.test import RequestFactory
+from aplicaciones.caja.models import GastoCaja, MovimientoCaja
+from aplicaciones.turnos.models import TurnoServicio
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.models import Permission
@@ -90,7 +94,10 @@ class SessionSecurityTests(TestCase):
             with self.subTest(endpoint=endpoint):
                 self.assertEqual(len(self.client.get(f"/api/{endpoint}/").data), 0)
                 self.assertEqual(self.client.get(f"/api/{endpoint}/{obj.pk}/").status_code, 404)
-        self.assertEqual(self.client.post(f"/api/cobros/{cobro.pk}/anular/", {"motivo": "x"}, format="json").status_code, 404)
+        self.assertEqual(self.client.post(f"/api/cobros/{cobro.pk}/anular/", {"motivo": "Motivo válido"}, format="json").status_code, 404)
+
+        cobro.refresh_from_db()
+        self.assertEqual(cobro.estado, Cobro.Estado.REGISTRADO)
 
     def test_tokens_legados_sin_sesion_no_autorizan(self):
         refresh = RefreshToken.for_user(self.usuario)
@@ -168,6 +175,22 @@ class AdminSecurityTests(TestCase):
         self.clienta.refresh_from_db()
         self.assertEqual(self.clienta.nombre, "Ana")
 
+    def test_todos_los_modelos_operativos_son_solo_lectura(self):
+        request = RequestFactory().get("/admin/")
+        request.user = self.superuser
+        for model in (Clienta, Servicio, Turno, Caja, GastoCaja, MovimientoCaja, Cobro):
+            with self.subTest(model=model.__name__):
+                registered = admin.site._registry[model]
+                self.assertTrue(registered.has_view_permission(request))
+                self.assertFalse(registered.has_add_permission(request))
+                self.assertFalse(registered.has_change_permission(request))
+                self.assertFalse(registered.has_delete_permission(request))
+        inline = admin.site._registry[Turno].inlines[0](Turno, admin.site)
+        self.assertEqual(inline.model, TurnoServicio)
+        self.assertFalse(inline.has_add_permission(request))
+        self.assertFalse(inline.has_change_permission(request))
+        self.assertFalse(inline.has_delete_permission(request))
+
     def test_superadmin_crea_cuenta_ordinaria(self):
         self.client.force_login(self.superuser)
         response = self.client.post(reverse("admin:usuarios_usuario_add"), {
@@ -225,3 +248,41 @@ class RefreshConcurrencyTests(TransactionTestCase):
                 else:
                     self.fail("No se observó espera real de la segunda renovación")
             self.assertEqual(future.result(timeout=15), 401)
+
+
+    @override_settings(REST_FRAMEWORK={
+        **settings.REST_FRAMEWORK,
+        "NUM_PROXIES": 0,
+        "DEFAULT_THROTTLE_RATES": {**settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"], "login": "1/min"},
+    })
+    def test_limite_login_concurrente_compartido(self):
+        data = {"email": "unknown@example.com", "password": "incorrecta"}
+        pids = Queue()
+
+        def second():
+            try:
+                with transaction.atomic():
+                    with connection.cursor() as cursor:
+                        cursor.execute("SET LOCAL statement_timeout = '15s'")
+                        cursor.execute("SELECT pg_backend_pid()")
+                        pids.put(cursor.fetchone()[0])
+                    return APIClient().post("/api/auth/login/", data, format="json").status_code
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            with transaction.atomic():
+                first = APIClient().post("/api/auth/login/", data, format="json")
+                self.assertEqual(first.status_code, 401)
+                future = executor.submit(second)
+                pid = pids.get(timeout=5)
+                deadline = monotonic() + 5
+                while monotonic() < deadline:
+                    with connection.cursor() as cursor:
+                        cursor.execute("SELECT pg_backend_pid() = ANY(pg_blocking_pids(%s))", [pid])
+                        if cursor.fetchone()[0]:
+                            break
+                    sleep(0.02)
+                else:
+                    self.fail("No se observó la espera del contador compartido")
+            self.assertEqual(future.result(timeout=15), 429)
