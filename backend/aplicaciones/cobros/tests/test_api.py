@@ -300,3 +300,35 @@ class CobrosApiTests(TestCase):
             format="json",
         )
         self.assertEqual(ajena.status_code, 404)
+
+
+    def test_anula_cobro_historico_sin_caja_sin_reasignarlo(self):
+        turno = self.crear_turno()
+        cobro = Cobro.objects.create(
+            propietaria=self.propietaria,
+            turno=turno,
+            importe="150.00",
+            clienta_nombre_historica="Ana García",
+            metodo_pago=Cobro.MetodoPago.EFECTIVO,
+        )
+        caja = self.abrir_caja()
+        self.assertIsNone(cobro.caja_id)
+        detalle = self.client.get(f"/api/cobros/{cobro.pk}/")
+        self.assertTrue(detalle.data["puede_anularse"])
+        self.client.force_authenticate(self.otra_propietaria)
+        ajeno = self.client.post(
+            f"/api/cobros/{cobro.pk}/anular/",
+            {"motivo": "Intento ajeno"}, format="json",
+        )
+        self.assertEqual(ajeno.status_code, 404)
+        self.client.force_authenticate(self.propietaria)
+        respuesta = self.client.post(
+            f"/api/cobros/{cobro.pk}/anular/",
+            {"motivo": "Corrección histórica"}, format="json",
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        cobro.refresh_from_db()
+        self.assertEqual(cobro.estado, Cobro.Estado.ANULADO)
+        self.assertIsNone(cobro.caja_id)
+        self.assertEqual(cobro.anulado_por, self.propietaria)
+        self.assertFalse(caja.cobros.exists())
