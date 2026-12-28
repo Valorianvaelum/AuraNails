@@ -49,3 +49,11 @@ La correspondencia visible es Finalizado / Realizado → `realizado` y No vino �
 ## Riesgo no bloqueante
 
 No se pudo completar el smoke test con contenedores en ejecución por falta de acceso local al daemon de Docker. La configuración Compose sí fue validada. Este punto queda como verificación operativa pendiente y no como defecto confirmado del módulo.
+
+## AURA-R2 — Concurrencia de agenda
+
+En PostgreSQL, las escrituras de la API de turnos (alta, edición, reprogramación y cambios de estado) se ejecutan en una transacción que primero bloquea la fila de la propietaria con `FOR NO KEY UPDATE`. Esto cubre incluso una agenda vacía, sin serializar agendas de distintas propietarias ni bloquear las referencias de clave foránea de los cobros. Las operaciones sobre un turno existente toman además un bloqueo de su propia fila antes de leer y validar el estado; así coordinan con el bloqueo de turnos que ya usa el registro de cobros.
+
+Se mantienen los intervalos consecutivos, la liberación de horarios cancelados, los estados terminales, el aislamiento por propietaria y los snapshots. La reprogramación de horario y su cambio de estado quedan dentro de la misma transacción. No se introduce una migración ni se alteran datos existentes.
+
+La prueba de concurrencia requiere PostgreSQL; SQLite no reproduce estos bloqueos. Las pruebas usan conexiones independientes y observan la espera mediante `pg_blocking_pids`. El alcance de la garantía es la API de turnos: una escritura directa por ORM, SQL o administración que no siga el protocolo no queda protegida por esta regla. El endurecimiento de la administración sigue pendiente del gate de seguridad y no se debe usar la edición directa de turnos como flujo operativo.
