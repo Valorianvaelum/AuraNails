@@ -1,5 +1,8 @@
 from datetime import timedelta
+from functools import wraps
 
+from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.db.models import Case, IntegerField, Prefetch, Q, Value, When
 from django.utils import timezone
 from rest_framework.decorators import action
@@ -13,6 +16,19 @@ from aplicaciones.cobros.models import Cobro
 
 from .models import Turno
 from .serializers import AgendaConsultaSerializer, ReprogramarTurnoSerializer, TurnoSerializer
+
+
+def escritura_agenda(metodo):
+    """Serializa escrituras de la agenda por propietaria, incluso si está vacía."""
+    @wraps(metodo)
+    def ejecutar(self, request, *args, **kwargs):
+        with transaction.atomic():
+            # NO KEY UPDATE evita bloquear las referencias FK de cobros y caja.
+            # Toda escritura de turnos toma primero este bloqueo y luego el del turno.
+            get_user_model().objects.select_for_update(no_key=True).get(pk=request.user.pk)
+            return metodo(self, request, *args, **kwargs)
+
+    return ejecutar
 
 
 class TurnoViewSet(ModelViewSet):
@@ -33,6 +49,12 @@ class TurnoViewSet(ModelViewSet):
                 ),
             )
         )
+        if self.action in {
+            "update", "partial_update", "confirmar", "cancelar",
+            "realizar", "no_vino", "reprogramar",
+        }:
+            # Releer el estado dentro de la transacción; no bloquear la clienta del JOIN.
+            queryset = queryset.select_for_update(of=("self",))
         params = self.request.query_params
 
         if params.get("fecha"):
@@ -62,6 +84,15 @@ class TurnoViewSet(ModelViewSet):
             return queryset.order_by(proximidad, "inicio")
 
         return queryset.order_by("inicio")
+
+    @escritura_agenda
+    def create(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
+
+    @escritura_agenda
+    def update(self, request, *args, **kwargs):
+        # partial_update de DRF delega en update.
+        return super().update(request, *args, **kwargs)
 
     def _cambiar_estado(self, turno, estados_permitidos, nuevo_estado):
         if turno.estado not in estados_permitidos:
@@ -113,6 +144,7 @@ class TurnoViewSet(ModelViewSet):
         return turno.inicio <= timezone.now()
 
     @action(detail=True, methods=["post"])
+    @escritura_agenda
     def confirmar(self, request, *args, **kwargs):
         return self._cambiar_estado(
             self.get_object(),
@@ -121,6 +153,7 @@ class TurnoViewSet(ModelViewSet):
         )
 
     @action(detail=True, methods=["post"])
+    @escritura_agenda
     def cancelar(self, request, *args, **kwargs):
         return self._cambiar_estado(
             self.get_object(),
@@ -129,6 +162,7 @@ class TurnoViewSet(ModelViewSet):
         )
 
     @action(detail=True, methods=["post"])
+    @escritura_agenda
     def realizar(self, request, *args, **kwargs):
         turno = self.get_object()
         if not self._turno_ya_inicio(turno):
@@ -143,6 +177,7 @@ class TurnoViewSet(ModelViewSet):
         )
 
     @action(detail=True, methods=["post"], url_path="no-vino")
+    @escritura_agenda
     def no_vino(self, request, *args, **kwargs):
         turno = self.get_object()
         if not self._turno_ya_inicio(turno):
@@ -157,6 +192,7 @@ class TurnoViewSet(ModelViewSet):
         )
 
     @action(detail=True, methods=["post"])
+    @escritura_agenda
     def reprogramar(self, request, *args, **kwargs):
         turno = self.get_object()
         if turno.estado in {Turno.Estado.CANCELADO, Turno.Estado.REALIZADO, Turno.Estado.NO_VINO}:
